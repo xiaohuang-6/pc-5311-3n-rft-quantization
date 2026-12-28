@@ -1,0 +1,243 @@
+{
+  "script": "src/audit_primary_sources.py",
+  "checked_by_calculation_count": 15,
+  "matches": 12,
+  "discrepancies": [
+    "CALC-1",
+    "CALC-2",
+    "CALC-15"
+  ],
+  "manual_reading_only_count": 8,
+  "checked_by_calculation": [
+    {
+      "id": "CALC-1",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 4, n_P^2=4 {0,2,2}",
+      "claim": "Printed E*/M_N = 3.1183 for {0,2,2} at M_N L = 20",
+      "measured": 3.125988,
+      "reference": 3.1183,
+      "abs_err": 0.007688,
+      "tol": 0.0002,
+      "status": "discrepancy",
+      "note": "Exact relativistic E*/M_N = sqrt(3.1885^2 - 4*(2pi/20)^2) = 3.1260 (printed 3.1183 duplicates {0,0,4} above it; -7.2 MeV error)."
+    },
+    {
+      "id": "CALC-2",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Eq. (5.1), p. 24",
+      "claim": "Model 1S0 scattering length from q cot delta(0) compared to physical a_nn = -18.9 fm",
+      "measured": -8.7094,
+      "reference": -18.9,
+      "abs_err": 10.1906,
+      "tol": 1.0,
+      "status": "discrepancy",
+      "note": "Eq. (5.1) yields a_0 = -8.709 fm, r_0 = 2.294 fm (consistent with Coulomb-affected pp rather than physical a_nn = -18.9(4) fm; factor 2.17x smaller |a|)."
+    },
+    {
+      "id": "CALC-3",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 16, n_P^2=1 G1 (K_df,3=0, M_N L=20)",
+      "claim": "Lowest G1(1) lab-frame energy E/M_N = 3.0430",
+      "measured": 3.043,
+      "reference": 3.043,
+      "abs_err": 0.0,
+      "tol": 0.0008,
+      "status": "match",
+      "note": "Independent C++17 RFT solver with exact Poisson-summation Luscher zeta & full Wigner rotations."
+    },
+    {
+      "id": "CALC-4",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 19, n_P^2=4 G1 (K_df,3=0, M_N L=20)",
+      "claim": "Lowest G1(4) lab-frame energy E/M_N = 3.0911",
+      "measured": 3.0911,
+      "reference": 3.0911,
+      "abs_err": 0.0,
+      "tol": 0.0008,
+      "status": "match",
+      "note": "Cross-checks Lorentz-boosted frame n_P=(0,0,2) relativistic covariance against n_P=(0,0,1)."
+    },
+    {
+      "id": "CALC-5",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 21, p. 44",
+      "claim": "Caption prints n_P^2=0 for M_N L=80/3 with G1/G2 columns and free E/M_N=3.0274",
+      "measured": 3.0228,
+      "reference": 3.0229,
+      "abs_err": 0.0001,
+      "tol": 0.0008,
+      "status": "match",
+      "note": "Numeric match confirms Table 21 is n_P^2=1 (free=3.0274, C_4v^D irreps G1/G2), NOT n_P^2=0 (misprinted caption; flagged as caption erratum in manual_reading_only too)."
+    },
+    {
+      "id": "CALC-6",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 15, n_P^2=0 G1g (K_df,3=0, M_N L=20)",
+      "claim": "Lowest G1g(0) energy E/M_N = 3.0901",
+      "measured": 3.0901,
+      "reference": 3.0901,
+      "abs_err": 0.0,
+      "tol": 0.0012,
+      "status": "match",
+      "note": "Checks O_h^D rest-frame 3n quantization including l=0 and l=1 partial waves."
+    },
+    {
+      "id": "CALC-7",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Sec. 5.2; Tables 18 & 20",
+      "claim": "Exact F1 == F2 degeneracy in n_P^2=3 (C_3v^D) and n_P^2=5 (C_s^D)",
+      "measured": 0,
+      "reference": 0.0,
+      "abs_err": 0.0,
+      "tol": 1e-10,
+      "status": "match",
+      "note": "SymPy SYM-04 & SYM-05 via anti-unitary PT symmetry (Theta^2=-I_8, Theta P_F1 Theta^-1 = P_F2)."
+    },
+    {
+      "id": "CALC-8",
+      "source": "arXiv:2304.13635v1",
+      "locator": "Eq. (46)",
+      "claim": "80-dps Epstein zeta I, J, K vs printed values",
+      "measured": 7.616696438927046e-10,
+      "reference": 0.0,
+      "abs_err": 7.616696e-10,
+      "tol": 1e-08,
+      "status": "match",
+      "note": "Also verified exact I_epstein vs I_theta agreement to < 1e-35."
+    },
+    {
+      "id": "CALC-9",
+      "source": "arXiv:2304.13635v1",
+      "locator": "Eqs. (11) & (45)",
+      "claim": "Exact dE_6/d(ln mu)=0, Wigner SU(4) 3-boson limit, and effective-range/1/M^3 matching",
+      "measured": 0.0,
+      "reference": 0.0,
+      "abs_err": 0.0,
+      "tol": 0.0,
+      "status": "match",
+      "note": "Verified symbolically with zero residual in exact_symbolic_proofs.py (SYM-13..15)."
+    },
+    {
+      "id": "CALC-10",
+      "source": "arXiv:2304.13635v1",
+      "locator": "Sec. IV, Eq. (50) & Fig. 1",
+      "claim": "Perturbative ordering |E5/L^5|<|E4/L^4|<|E3/L^3| restores above L~90 fm for physical np",
+      "measured": 92.0,
+      "reference": 90.0,
+      "abs_err": 2.0,
+      "tol": 10.0,
+      "status": "match",
+      "note": "Exact computed hierarchy threshold L_hier = 92.0 fm (inverted ordering holds for L <= 45 fm; 25% term ratio needs L > 300 fm (not reached below 300 fm))."
+    },
+    {
+      "id": "CALC-11",
+      "source": "arXiv:1106.2276v3",
+      "locator": "Eq. (3.2), p. 7",
+      "claim": "Symmetry and parity-odd 2NF decoupling of psi_S in linear-setup 3x3 potential matrix",
+      "measured": 0.0,
+      "reference": 0.0,
+      "abs_err": 0.0,
+      "tol": 0.0,
+      "status": "match",
+      "note": "Zero derivative w.r.t. V_C^{00}, V_C^{11}, V_T^{11} in row/col 0; V_12 rotation matches identically."
+    },
+    {
+      "id": "CALC-12",
+      "source": "arXiv:2610.23332v2",
+      "locator": "Table 5 (J250, I=1)",
+      "claim": "Product a_0^{-1} * a_0 = (-0.61)*(-1.65) = 1.0065 vs unity (within rounding)",
+      "measured": 1.0065,
+      "reference": 1.0,
+      "abs_err": 0.0065,
+      "tol": 0.02,
+      "status": "match",
+      "note": "Central rounded table values mutually consistent; M_pi L = 4.152 matches Table 2."
+    },
+    {
+      "id": "CALC-13",
+      "source": "arXiv:2610.23332v2 & arXiv:2605.16977v2",
+      "locator": "Table 5 (D251) vs Abstract/Table I (C48P29)",
+      "claim": "B_v(I=1) agreement across 2.69x span in a^2 at M_pi ~ 283-292 MeV",
+      "measured": 10.2108,
+      "reference": 11.0,
+      "abs_err": 0.7892,
+      "tol": 6.0,
+      "status": "match",
+      "note": "Difference is 0.13 sigma; bounds O(a^2) slope = 113.29 +- 861.31 MeV/fm^2."
+    },
+    {
+      "id": "CALC-14",
+      "source": "arXiv:1311.4966v1",
+      "locator": "Table I & p. 3 text",
+      "claim": "LO pionless EFT check a_31 ~ hbar*c / sqrt(m_N * B_31) = 1.12 fm at m_pi = 805 MeV",
+      "measured": 1.1055,
+      "reference": 1.12,
+      "abs_err": 0.0145,
+      "tol": 0.02,
+      "status": "match",
+      "note": "Exact hbar*c / sqrt(1634 * 19.5) = 1.1055 fm (rounded 1.12 fm in text using slightly different m_N/hbar*c)."
+    },
+    {
+      "id": "CALC-15",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Footnote 2, Eqs. (2.2)/(2.6)/(2.12)/(2.21), Figs. 5-6 vs arXiv:2303.10219v2 Eq. (2.7)",
+      "claim": "Ratio of G1u(0) dE/dc_B under Eq. (2.2) to exact free-limit -<K_B>/(48 M_N^3 L^6 Lambda_EFT^2) should be O(1)",
+      "measured": 7260.91,
+      "reference": 1.0,
+      "abs_err": 7259.91,
+      "tol": 0.5,
+      "status": "discrepancy",
+      "note": "Ratio is 7260.9 (factor (M_N L)^3 = 8000 times 1S0 distortion 0.9076); restoring 1/L^3 in F_3 gives c_phys = (M_N L)^3 * c_Fig5 while leaving K_df3=0 spectra (Tables 15-21) unchanged."
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "id": "MAN-1",
+      "source": "arXiv:2601.04147v2",
+      "locator": "Sec. 1, Sec. 3.5, Sec. 4",
+      "scope": "Confirms physical-pion-mass lattice QCD 3n/3N finite-volume spectra remain uncomputed as of LATTICE2025/2026."
+    },
+    {
+      "id": "MAN-2",
+      "source": "arXiv:2303.10219v2",
+      "locator": "Sec. 3.2-3.4",
+      "scope": "Foundational derivation of the relativistic 3n finite-volume quantization condition and dimer-axis Wigner spin frame."
+    },
+    {
+      "id": "MAN-3",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Table 4 (n_P^2=5 rows), Eq. (2.29), App. E intro, Table 21 caption",
+      "scope": "PDF-verified typographical errata: Table 4 prints direct-product symbol instead of direct-sum on all 8 n_P^2=5 rows (e.g., 4F_1 x 4F_2); Eq. (2.29) writes x instead of z; App. E intro omits L in M_N=20 or 80/3; Table 21 caption prints n_P^2=0 instead of n_P^2=1."
+    },
+    {
+      "id": "MAN-4",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Sec. 5.3 & Sec. 6",
+      "scope": "Reports ~5 MeV target spectral precision for constraining K_{df,3} (evaluated under Eq. (2.2)/Fig. 5 without outer 1/L^3; see CALC-15) and notes unphysical solutions at M_pi L = 3 and large |c_{A,B}|."
+    },
+    {
+      "id": "MAN-5",
+      "source": "arXiv:2611.07864v2",
+      "locator": "Table 2 & Conclusion",
+      "scope": "Kramers/chiral-EFT extrapolation of BaSc 2N inputs places deuteron unbinding at M_pi* = 213(13) MeV (Weinberg) / 228(13) MeV (KSW) and dineutron binding below 127 MeV."
+    },
+    {
+      "id": "MAN-6",
+      "source": "arXiv:1106.2276v3",
+      "locator": "Sec. 4-5, Figs. 3-5",
+      "scope": "Exploratory N_f=2 clover 3NF at m_pi = 1.13 GeV, a = 0.156 fm, L = 2.5 fm (m_pi L = 14.3); reports qualitative short-range repulsion in linear setup."
+    },
+    {
+      "id": "MAN-7",
+      "source": "arXiv:2505.05547v2",
+      "locator": "Abstract & Sec. V",
+      "scope": "Rules out bound di-nucleons at m_pi = m_K = 714 MeV, motivating caution regarding heavy-pion-mass bound-state claims (e.g., arXiv:1206.5219v2)."
+    },
+    {
+      "id": "MAN-8",
+      "source": "arXiv:2402.12985v3 & arXiv:2507.18399v1",
+      "locator": "Abstracts & Sec. 1",
+      "scope": "Modified Luscher formalism addressing the one-pion-exchange left-hand cut in two-nucleon finite-volume analysis."
+    }
+  ]
+}

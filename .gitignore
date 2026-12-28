@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.pyo
+src/rft_3n_solver
+*.tmp
+.DS_Store

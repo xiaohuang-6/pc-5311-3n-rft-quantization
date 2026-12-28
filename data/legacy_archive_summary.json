@@ -1,0 +1,51 @@
+{
+  "script": "src/audit_legacy.py",
+  "excluded_from_physics": true,
+  "legacy_file_sha256": {
+    "problem.json": "cc11e60a7d673201a5bdc4cf40c2059b91433ddd69ae279af3ce0f790a616163",
+    "README.md": "1b03b4ba515f1b3fd3e2f617dac3dfd4e5c602ba715b1cd05a2dccb660eb590e",
+    "solve.cpp": "b706a0f96d48ac2be9a90933a73ba9406a88872dbdc88806923b8edc8bf6db92",
+    "results_0.json": "d910a249e1353117f862a0889bb0dbb3cd922bf91790fb4ba31e5213efcc1c06",
+    "results_1.json": "7f8eccdaf723abb4083785f0c581ded7802ebd2a60c2da9d5ac80ec18495c9fe",
+    "results_2.json": "6c5f815fabd49e3a77d18be3b8ad5dd4e99f2f76497f6eb3ce95466d3c4cc8c1",
+    "results_3.json": "3f61196c97424fbda7f24f0784d4155e6f8b8fe0d5654a16960f1c0612a6e27c"
+  },
+  "rows_total": 32768,
+  "shards": 4,
+  "rows_per_shard": 8192,
+  "A_values": [
+    3
+  ],
+  "r0_values_fm": [
+    0.3,
+    0.46,
+    0.62,
+    0.78
+  ],
+  "width_b_min_fm": 0.9265881109,
+  "width_b_max_fm": 1.7759553116,
+  "residual_mass_scaling_3_over_76_pow_0p08": 0.77215522221,
+  "exact_closed_form_max_abs_err": {
+    "pair_value_p": 2.5518e-11,
+    "corrected_value_q": 2.3754e-11,
+    "short_value_z": 6.0687e-12,
+    "diagnostic_D": 5.717e-12
+  },
+  "diagnostic_D_sign_counts": {
+    "negative": 28084,
+    "positive": 4684
+  },
+  "unit_rescaling_sign_reversal_lambda_star_range": {
+    "min": 0.35734253,
+    "max": 12.4426938
+  },
+  "defects_identified": [
+    "No lattice QCD correlators, gauge ensembles, spin/isospin, pion exchange, chiral/pionless EFT, RFT quantization condition, or continuum/volume extrapolation",
+    "Dimensional mismatch in D = 3*(q - p) + q^2 adding fm^-3 and fm^-6; sign reverses under unit change at lambda_* = [q^2 / (3*(p - q))]^(1/3)",
+    "Omits 4*pi angular normalization in 3D Gaussian overlap (p, q off by 1/(4*pi); z = q^2 off by 1/(4*pi)^2)",
+    "Dead Yukawa branch l = exp(-0.06*r)/r immediately overwritten by l = k for id==5311",
+    "Residual arbitrary template mass scaling (3/76)^0.08 = 0.772155222210 multiplying width b",
+    "Variable shadowing (int n shadowed by double n=0), unused normal_distribution G, unguarded argv, non-portable <bits/stdc++.h> and POSIX M_PI",
+    "Truncated 1D midpoint quadrature at r_max = 12 fm with setprecision(11) serialization (max |p_arch - p_exact| ~ 2.55e-11)"
+  ]
+}
