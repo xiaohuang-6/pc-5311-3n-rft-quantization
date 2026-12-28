@@ -1,7 +1,7 @@
 {
   "script": "src/audit_primary_sources.py",
-  "checked_by_calculation_count": 15,
-  "matches": 12,
+  "checked_by_calculation_count": 16,
+  "matches": 13,
   "discrepancies": [
     "CALC-1",
     "CALC-2",
@@ -181,13 +181,25 @@
       "id": "CALC-15",
       "source": "arXiv:2512.24508v2",
       "locator": "Footnote 2, Eqs. (2.2)/(2.6)/(2.12)/(2.21), Figs. 5-6 vs arXiv:2303.10219v2 Eq. (2.7)",
-      "claim": "Ratio of G1u(0) dE/dc_B under Eq. (2.2) to exact free-limit -<K_B>/(48 M_N^3 L^6 Lambda_EFT^2) should be O(1)",
+      "claim": "Ratio of G1u(0) dE/dc_B under Eq. (2.2) to exact free-limit -<K_B>/(8 M_N^3 L^6 Lambda_EFT^2) (<K_B>=4 k0^2) should be O(1)",
       "measured": 7260.91,
       "reference": 1.0,
       "abs_err": 7259.91,
       "tol": 0.5,
       "status": "discrepancy",
-      "note": "Ratio is 7260.9 (factor (M_N L)^3 = 8000 times 1S0 distortion 0.9076); restoring 1/L^3 in F_3 gives c_phys = (M_N L)^3 * c_Fig5 while leaving K_df3=0 spectra (Tables 15-21) unchanged."
+      "note": "Ratio is 7260.9 (factor (M_N L)^3 = 8000 times 1S0/3P0 distortion 0.9076); G1(1) (<K_B>=2 k0^2, free -1.713e-8 M_N) gives restored ratio 0.5619. Restoring 1/L^3 in F_3 gives c_phys = (M_N L)^3 * c_Fig5 while leaving K_df3=0 spectra (Tables 15-21) unchanged."
+    },
+    {
+      "id": "CALC-16",
+      "source": "arXiv:2512.24508v2",
+      "locator": "Tables 15-21 (M_N L = 20 lowest band + Table 21 M_N L = 80/3 G1)",
+      "claim": "Max |E_computed - E_printed|/M_N across all 40 levels (incl. T18 F1=F2 ghost 3.1154*)",
+      "measured": 7.69e-05,
+      "reference": 0.0,
+      "abs_err": 7.69e-05,
+      "tol": 0.0001,
+      "status": "match",
+      "note": "36/40 round identically to 4 printed decimals; remaining levels differ by 5.1-5.9e-5 M_N (~0.05 MeV) after restoring subthreshold +2 pi^2 |q| (l=0) and +(2/3) pi^2 q^2 |q| (l=1) finite PV terms in F_scal."
     }
   ],
   "manual_reading_only": [
@@ -213,7 +225,7 @@
       "id": "MAN-4",
       "source": "arXiv:2512.24508v2",
       "locator": "Sec. 5.3 & Sec. 6",
-      "scope": "Reports ~5 MeV target spectral precision for constraining K_{df,3} (evaluated under Eq. (2.2)/Fig. 5 without outer 1/L^3; see CALC-15) and notes unphysical solutions at M_pi L = 3 and large |c_{A,B}|."
+      "scope": "Reports ~5 MeV target spectral precision for constraining K_{df,3} (evaluated under Eq. (2.2)/Fig. 5 without outer 1/L^3; see CALC-15), notes K_{df,3} is an intermediate cutoff-dependent quantity related to physical amplitudes via integral equations (arXiv:2303.10219v2), and notes unphysical solutions at M_pi L = 3 and large |c_{A,B}|."
     },
     {
       "id": "MAN-5",

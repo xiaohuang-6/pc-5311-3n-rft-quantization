@@ -481,11 +481,21 @@ def main():
     k_cm = [sp.Matrix([2, -1, 3]), sp.Matrix([1, 3, -2]), sp.Matrix([-3, -2, -1])]
     rk_KA_cm = compute_K_matrix(p_cm, k_cm, "A").rank()
     rk_KB_cm = compute_K_matrix(p_cm, k_cm, "B").rank()
+    # Collinear single-triplet check: for (0, p, -p) and (0, 0, p), relative momenta span 1D => rank(K_B) = 2!
+    p_col1 = [sp.Matrix([0, 0, 0]), sp.Matrix([0, 0, 1]), sp.Matrix([0, 0, -1])]
+    p_col2 = [sp.Matrix([0, 0, 0]), sp.Matrix([0, 0, 0]), sp.Matrix([0, 0, 1])]
+    rk_KA_col1 = compute_K_matrix(p_col1, p_col1, "A").rank()
+    rk_KB_col1 = compute_K_matrix(p_col1, p_col1, "B").rank()
+    rk_KA_col2 = compute_K_matrix(p_col2, p_col2, "A").rank()
+    rk_KB_col2 = compute_K_matrix(p_col2, p_col2, "B").rank()
     add_check(
         "SYM-09",
-        "Hermiticity K(p,k)^dagger=K(k,p), PT invariance [Theta, K_A]=[Theta, K_B]=0, and single-triplet rank (2, 4)",
-        sp.simplify(herm_res + pt_KA + pt_KB + abs(rk_KA_cm - 2) + abs(rk_KB_cm - 4) + abs(rk_KB - 4)),
-        f"Any single 3-momentum triplet has relative differences (p_i-p_j) spanning a 2D plane => rank(K_A)={rk_KA}, rank(K_B)={rk_KB} (CM: {rk_KA_cm}, {rk_KB_cm}); full multi-triplet basis spans R^3 => rank(K_A)=2, rank(K_B)=6 (arXiv:2512.24508v2 Sec. 4.4)",
+        "Hermiticity K(p,k)^dagger=K(k,p), PT invariance, non-collinear single-triplet rank (2,4), collinear rank (2,2)",
+        sp.simplify(
+            herm_res + pt_KA + pt_KB + abs(rk_KA_cm - 2) + abs(rk_KB_cm - 4) + abs(rk_KB - 4)
+            + abs(rk_KA_col1 - 2) + abs(rk_KB_col1 - 2) + abs(rk_KA_col2 - 2) + abs(rk_KB_col2 - 2)
+        ),
+        f"Non-collinear single 3-momentum triplet spans a 2D plane => rank(K_A)={rk_KA}, rank(K_B)={rk_KB} (CM: {rk_KA_cm}, {rk_KB_cm}); collinear (0,p,-p) and (0,0,p) span 1D => rank=({rk_KA_col1},{rk_KB_col1}) and ({rk_KA_col2},{rk_KB_col2}); multi-triplet basis spans R^3 => rank(K_A)=2, rank(K_B)=6 (arXiv:2512.24508v2 Sec. 4.4)",
     )
 
     # SYM-10: Exact forward diagonal spin trace of K_B and K'_A for arbitrary k1, k2, k3
@@ -531,9 +541,9 @@ def main():
     tr_KAp_res = sp.simplify(tr_KAp_sym)
     add_check(
         "SYM-10",
-        "Exact PNM forward spin trace: Tr(K_B) = 4*sum_{i<j}|k_i-k_j|^2 and Tr(K'_A) == 0 identically",
+        "Exact forward spin trace for local operator: Tr(K_B) = 4*sum_{i<j}|k_i-k_j|^2 and Tr(K'_A) == 0",
         sp.simplify(tr_KB_res + tr_KAp_res),
-        f"Tr_8(K_B) = ({c_ratio}) * (|k1-k2|^2+|k2-k3|^2+|k3-k1|^2); Tr_8(K'_A) = 0 identically => unpolarized PNM HF depends strictly on c_A + c_B!",
+        f"Tr_8(K_B) = ({c_ratio}) * (|k1-k2|^2+|k2-k3|^2+|k3-k1|^2); Tr_8(K'_A) = 0 identically => tree-level unpolarized Hartree-Fock matrix element depends strictly on c_A + c_B (illustrative only for K_df,3 without integral-equation/EFT matching)",
     )
 
     # Also check spin-polarized (all up) PNM: all K_B and K'_A vanish by Pauli; check 1D blind direction c_A - c_B!
@@ -556,6 +566,11 @@ def main():
     elem_single = sp.simplify(KB_single[4 * 0 + 2 * 1 + 0, 4 * 0 + 2 * 1 + 0])
     # Compare with sum_i<j |k_i - k_j|^2 for (ka, ka, kb): 0 + 2 + 2 = 4!
     # So <ka up, ka dn, kb up | K_B | ka up, ka dn, kb up> = 2 * |ka - kb|^2 = 4? Let's print exact!
+    # Check G1(1) state (0, 0, p) with opposite spins at rest (e.g. |0+, 0-, p+>): <K_B> = 2 p^2!
+    pz_vec = sp.Matrix([0, 0, 1])
+    z_vec = sp.Matrix([0, 0, 0])
+    KB_g1_1 = compute_K_matrix([z_vec, z_vec, pz_vec], [z_vec, z_vec, pz_vec], "B")
+    elem_g1_1 = sp.simplify(KB_g1_1[4 * 0 + 2 * 1 + 0, 4 * 0 + 2 * 1 + 0])
     # Compute Fermi-sphere average of (|k1-k2|^2 + |k2-k3|^2 + |k3-k1|^2) for |k_i| <= k_F:
     # <k_i^2> = (3/5) k_F^2, <k_i . k_j> = 0 for i != j, so <|k_i - k_j|^2> = (6/5) k_F^2,
     # sum over 3 pairs = (18/5) k_F^2!
@@ -564,9 +579,9 @@ def main():
     avg_3pairs = 3 * 2 * avg_k2
     add_check(
         "SYM-11",
-        "Exact Fermi-sphere expectation <|k1-k2|^2+|k2-k3|^2+|k3-k1|^2> = (18/5) k_F^2 and single-state check",
-        sp.simplify(avg_3pairs - sp.Rational(18, 5) * kF**2),
-        f"<ka+,ka-,kb+|K_B|ka+,ka-,kb+>={elem_single} for |ka-kb|^2=2 (exact ratio {sp.simplify(elem_single/2)}); <sum_pairs>=(18/5)k_F^2",
+        "Exact Fermi-sphere expectation <|k1-k2|^2+|k2-k3|^2+|k3-k1|^2> = (18/5) k_F^2 and G1(1) <K_B> = 2 p^2",
+        sp.simplify((avg_3pairs - sp.Rational(18, 5) * kF**2) + (elem_g1_1 - 2)),
+        f"<ka+,ka-,kb+|K_B|ka+,ka-,kb+>={elem_single} for |ka-kb|^2=2; <0+,0-,p+|K_B|0+,0-,p+>={elem_g1_1} for p^2=1; <sum_pairs>=(18/5)k_F^2",
     )
 
     # SYM-12: Exact PNM energy per neutron scaling law (k_F^8 / (M_N^5 Lambda_EFT^2)) with rho = k_F^3/(3 pi^2)
@@ -593,9 +608,9 @@ def main():
     pnm_expr = sp.simplify(-pnm_coeff * rho_expr**2 * kF**2)
     add_check(
         "SYM-12",
-        "Exact PNM energy-per-neutron rational coefficient -(3/80) * rho^2 k_F^2 = -(1/240 pi^4) k_F^8",
+        "Tree-level Hartree-Fock Fermi-sphere coefficient -(3/80)*rho^2*k_F^2 = -(1/240 pi^4)*k_F^8",
         sp.simplify(pnm_expr - (-sp.Rational(1, 240) * kF**8 / sp.pi**4)),
-        "In units of (c_A+c_B)/(M_N^5 Lambda_EFT^2) using K_B = A_bar[p.k] = 2*sum_9_terms matching C++17 RFT solver",
+        "In units of (c_A+c_B)/(M_N^5 Lambda_EFT^2) for a local contact operator matching K_B = 2*sum_9_terms; illustrative sensitivity only for K_df,3 (cutoff-scheme-dependent, requires integral equations or EFT matching for physical PNM)",
     )
 
     # ------------------------------------------------------------------

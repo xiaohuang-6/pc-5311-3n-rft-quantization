@@ -245,11 +245,24 @@ def build_audit():
         "CALC-15",
         "arXiv:2512.24508v2",
         "Footnote 2, Eqs. (2.2)/(2.6)/(2.12)/(2.21), Figs. 5-6 vs arXiv:2303.10219v2 Eq. (2.7)",
-        "Ratio of G1u(0) dE/dc_B under Eq. (2.2) to exact free-limit -<K_B>/(48 M_N^3 L^6 Lambda_EFT^2) should be O(1)",
+        "Ratio of G1u(0) dE/dc_B under Eq. (2.2) to exact free-limit -<K_B>/(8 M_N^3 L^6 Lambda_EFT^2) (<K_B>=4 k0^2) should be O(1)",
         round(l3_aud["G1u0_ratio_eq22_over_free_phys"], 2),
         1.0,
         0.5,
-        f"Ratio is {l3_aud['G1u0_ratio_eq22_over_free_phys']:.1f} (factor (M_N L)^3 = {l3_aud['MN_L_cubed']:.0f} times 1S0 distortion {l3_aud['G1u0_ratio_restored_over_free_phys']:.4f}); restoring 1/L^3 in F_3 gives c_phys = (M_N L)^3 * c_Fig5 while leaving K_df3=0 spectra (Tables 15-21) unchanged.",
+        f"Ratio is {l3_aud['G1u0_ratio_eq22_over_free_phys']:.1f} (factor (M_N L)^3 = {l3_aud['MN_L_cubed']:.0f} times 1S0/3P0 distortion {l3_aud['G1u0_ratio_restored_over_free_phys']:.4f}); G1(1) (<K_B>=2 k0^2, free -1.713e-8 M_N) gives restored ratio {l3_aud['G1_1_ratio_restored_over_free_phys']:.4f}. Restoring 1/L^3 in F_3 gives c_phys = (M_N L)^3 * c_Fig5 while leaving K_df3=0 spectra (Tables 15-21) unchanged.",
+    )
+
+    # CALC-16: Full level-by-level agreement across all 36 lowest-band levels of Tables 15-21
+    t15_21 = arb["tables_15_21_comparison"]
+    add_calc(
+        "CALC-16",
+        "arXiv:2512.24508v2",
+        "Tables 15-21 (M_N L = 20 lowest band + Table 21 M_N L = 80/3 G1)",
+        f"Max |E_computed - E_printed|/M_N across all {t15_21['n_levels_compared']} levels (incl. T18 F1=F2 ghost 3.1154*)",
+        t15_21["max_abs_diff_MN"],
+        0.0,
+        1e-4,
+        f"{t15_21['exact_4dec_rounded_matches']}/{t15_21['n_levels_compared']} round identically to 4 printed decimals; remaining levels differ by 5.1-5.9e-5 M_N (~0.05 MeV) after restoring subthreshold +2 pi^2 |q| (l=0) and +(2/3) pi^2 q^2 |q| (l=1) finite PV terms in F_scal.",
     )
 
     manual_only = [
@@ -275,7 +288,7 @@ def build_audit():
             "id": "MAN-4",
             "source": "arXiv:2512.24508v2",
             "locator": "Sec. 5.3 & Sec. 6",
-            "scope": "Reports ~5 MeV target spectral precision for constraining K_{df,3} (evaluated under Eq. (2.2)/Fig. 5 without outer 1/L^3; see CALC-15) and notes unphysical solutions at M_pi L = 3 and large |c_{A,B}|.",
+            "scope": "Reports ~5 MeV target spectral precision for constraining K_{df,3} (evaluated under Eq. (2.2)/Fig. 5 without outer 1/L^3; see CALC-15), notes K_{df,3} is an intermediate cutoff-dependent quantity related to physical amplitudes via integral equations (arXiv:2303.10219v2), and notes unphysical solutions at M_pi L = 3 and large |c_{A,B}|.",
         },
         {
             "id": "MAN-5",

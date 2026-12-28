@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-22-test adversarial tamper suite for PC-5311.
-Copies the repo into a temporary directory, injects 22 distinct physics/math/data/manifest
+24-test adversarial tamper suite for PC-5311.
+Copies the repo into a temporary directory, injects 24 distinct physics/math/data/manifest
 corruptions (one at a time), and verifies that the corresponding verifier REJECTS every single one.
 Never modifies the live repository.
 """
@@ -112,9 +112,9 @@ def main():
             lambda d: d["fisher_by_frames_phys"]["nP2_012345_sig5"].__setitem__("cond_number", 1.0)),
         [sys.executable, "-B", "src/arb_certify.py", "--verify"])
 
-    add("T13", "Corrupt PNM EOS sensitivity at saturation density n0",
+    add("T13", "Corrupt illustrative bare-Kdf3 HF sensitivity at saturation density n0",
         lambda tmp: mutate_json(os.path.join(tmp, "data", "arb_cert_results.json"),
-            lambda d: d["pnm_eos_sensitivity"]["all_frames_L20_sig5MeV_phys"]["1p0_n0"].__setitem__("sigma_E_PNM_MeV", 0.01)),
+            lambda d: d["pnm_illustrative_hf_sensitivity"]["all_frames_L20_sig5MeV_phys"]["1p0_n0"].__setitem__("sigma_E_PNM_MeV", 0.01)),
         [sys.executable, "-B", "src/arb_certify.py", "--verify"])
 
     add("T14", "Corrupt O(a^2) continuum slope D251 vs C48P29",
@@ -163,6 +163,16 @@ def main():
         lambda tmp: mutate_json(os.path.join(tmp, "data", "legacy_archive_summary.json"),
             lambda d: d.__setitem__("residual_mass_scaling_3_over_76_pow_0p08", 1.0)),
         [sys.executable, "-B", "src/audit_legacy.py", "--verify"])
+
+    add("T23", "Corrupt Table 17 G[0] energy away from 3.0708 in rft_3n_results.json",
+        lambda tmp: mutate_json(os.path.join(tmp, "data", "rft_3n_results.json"),
+            lambda d: d["benchmark_2512_24508"]["nP2_2_L20_G_lab"].__setitem__(0, 3.0696)),
+        [sys.executable, "-B", "src/arb_certify.py", "--verify"])
+
+    add("T24", "Corrupt G1(1) weak-coupling free-limit slope in arb_cert_results.json",
+        lambda tmp: mutate_json(os.path.join(tmp, "data", "arb_cert_results.json"),
+            lambda d: d["eq22_L3_normalization_audit"].__setitem__("G1_1_free_limit_phys_MN", -1.142e-8)),
+        [sys.executable, "-B", "src/arb_certify.py", "--verify"])
 
     rejected = 0
     for tid, desc, mutator, cmd in tests:

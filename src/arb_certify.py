@@ -17,9 +17,11 @@ Certifies:
      epsilon_H = 0 vs 1 cutoff shift, P-wave ablation, BaSc 2026 J250/D251 2N propagation).
   4. O(a^2) continuum discretization bound from BaSc D251 (a=0.0642(7) fm, M_pi=283.2 MeV) vs
      Zhang et al. 2026 C48P29 (a=0.10530(18) fm, M_pi=292 MeV; arXiv:2605.16977v2).
-  5. Certified propagation of the Fisher covariance of (c_A, c_B) to the pure-neutron-matter (PNM)
-     energy per neutron Delta E_PNM(n_B) / N at n_B = 0.08, 0.16, 0.32 fm^-3 (0.5 n0, n0, 2 n0)
-     using the SymPy-proved exact Hartree-Fock Fermi-sphere result (depends strictly on c_A + c_B!).
+  5. Illustrative tree-level (Hartree-Fock / Born-level) sensitivity of the bare finite-volume
+     K_{df,3} coefficients (c_A, c_B) using the SymPy-proved Fermi-sphere operator average at
+     n_B = 0.08, 0.16, 0.32 fm^-3 (0.5 n0, n0, 2 n0). NOTE: K_{df,3} is a cutoff-scheme-dependent
+     intermediate quantity (shifted by 60-71% under eps_H = 0 -> 1); these are NOT physical PNM
+     EOS predictions without integral-equation (arXiv:2303.10219v2) or explicit EFT matching.
 """
 import argparse
 import hashlib
@@ -315,6 +317,82 @@ def fisher_metrics(rows, sigma_E_MeV=5.0, MN_MeV=939.565, use_lab=True, physical
     }
 
 
+def build_tables_15_21_comparison(bench):
+    """Exact level-by-level comparison against PDF-printed Tables 15-21 of arXiv:2512.24508v2
+    (M_N L = 20 lowest band, plus Table 21 M_N L = 80/3 n_P^2=1 lowest G1 level)."""
+    specs = [
+        ("T15", "nP2=0", "G1g", [3.0901], bench["nP2_0_L20"]["G1g"], set()),
+        ("T15", "nP2=0", "G2g", [], bench["nP2_0_L20"]["G2g"], set()),
+        ("T15", "nP2=0", "Hg",  [3.0887], bench["nP2_0_L20"]["Hg"], set()),
+        ("T15", "nP2=0", "G1u", [3.0914, 3.0968], bench["nP2_0_L20"]["G1u"], set()),
+        ("T15", "nP2=0", "G2u", [3.0932], bench["nP2_0_L20"]["G2u"], set()),
+        ("T15", "nP2=0", "Hu",  [3.0834, 3.0848, 3.1069], bench["nP2_0_L20"]["Hu"], set()),
+        ("T16", "nP2=1", "G1",  [3.0430], bench["nP2_1_L20_G1_lab"], set()),
+        ("T17", "nP2=2", "G",   [3.0708, 3.0830, 3.0881, 3.0975, 3.1022], bench["nP2_2_L20_G_lab"], set()),
+        ("T18", "nP2=3", "F1=F2", [3.1083, 3.1154, 3.1172, 3.1302, 3.1388, 3.1426, 3.1486, 3.1556],
+         bench["nP2_3_L20"]["F1"], {1}),
+        ("T18", "nP2=3", "G",   [3.1170, 3.1231, 3.1273, 3.1307, 3.1339, 3.1356, 3.1426, 3.1445, 3.1497, 3.1536, 3.1592],
+         bench["nP2_3_L20"]["G"], set()),
+        ("T19", "nP2=4", "G1",  [3.0911], bench["nP2_4_L20_G1_lab"], set()),
+        ("T20", "nP2=5", "F1=F2", [3.1174, 3.1299, 3.1361, 3.1438, 3.1487], bench["nP2_5_L20"]["F1"], set()),
+        ("T21", "nP2=1(L=80/3)", "G1", [3.0229], bench["table21_nP2_1_L80_3_G1_lab"], set()),
+    ]
+    f1_dlam = bench["nP2_3_L20"].get("F1_dlam_dE", [])
+    rows = []
+    max_abs_diff = 0.0
+    exact_4dec = 0
+    total = 0
+    for tbl, frame, irrep, pub, our, unphys_idxs in specs:
+        assert len(pub) == len(our), f"Level count mismatch {tbl} {irrep}: pub={len(pub)} our={len(our)} ({our})"
+        for idx, (p, o) in enumerate(zip(pub, our)):
+            diff = o - p
+            ad = abs(diff)
+            max_abs_diff = max(max_abs_diff, ad)
+            r4 = round(o, 4)
+            is_4dec = (abs(r4 - p) < 1e-9)
+            if is_4dec:
+                exact_4dec += 1
+            total += 1
+            rec = {
+                "table": tbl,
+                "frame": frame,
+                "irrep": irrep,
+                "level": idx,
+                "printed": p,
+                "computed": o,
+                "diff_MN": round(diff, 7),
+                "rounded_4dec_match": is_4dec,
+                "unphysical_residue": (idx in unphys_idxs),
+            }
+            if tbl == "T18" and irrep == "F1=F2" and idx < len(f1_dlam):
+                rec["dlam_dE"] = f1_dlam[idx]
+                if idx in unphys_idxs:
+                    assert f1_dlam[idx] > 0.0, f"Expected positive crossing slope for ghost {rec}"
+                else:
+                    assert f1_dlam[idx] < 0.0, f"Expected negative crossing slope for physical {rec}"
+            rows.append(rec)
+    # Check Sec. 5.2 eps_H = 1 shifts on T18 F1 {3.1143*, 3.1164} and G {3.1157, 3.1337, 3.1361}
+    e1 = bench.get("nP2_3_L20_epsH1_check", {})
+    e1_checks = {}
+    if e1:
+        for irr, refs in [("F1", [3.1143, 3.1164]), ("G", [3.1157, 3.1337, 3.1361])]:
+            vals = e1.get(irr, [])
+            e1_checks[irr] = [
+                {"printed_epsH1": rv, "nearest_computed": min(vals, key=lambda v: abs(v - rv)),
+                 "diff_MN": round(min(vals, key=lambda v: abs(v - rv)) - rv, 7)}
+                for rv in refs
+            ] if vals else []
+    return {
+        "n_levels_compared": total,
+        "exact_4dec_rounded_matches": exact_4dec,
+        "max_abs_diff_MN": round(max_abs_diff, 7),
+        "max_abs_diff_MeV": round(max_abs_diff * 939.565, 4),
+        "unphysical_residue_levels": [f"{r['table']} {r['irrep']}[{r['level']}]={r['printed']}*" for r in rows if r["unphysical_residue"]],
+        "epsH1_sec52_spot_checks": e1_checks,
+        "levels": rows,
+    }
+
+
 def pnm_eos_sensitivity(sig_sum_cA_cB, MN_MeV=939.565, Mpi_MeV=139.570, kappa_norm=1.0):
     # Using exact SymPy-proved theorem SYM-10..12:
     #   Delta E_PNM / N = -kappa_norm * (c_A + c_B) / (M_N^5 * Lambda_EFT^2) * (1 / (240 * pi^4)) * k_F^8
@@ -406,7 +484,13 @@ def main():
 
     # 4. Fisher-information analysis from C++17 RFT Jacobians
     jacs = rft["kdf3_jacobians"]
-    L20 = [r for r in jacs if r["tag"] == "ss_L20"]
+    # Exclude unphysical-residue ghost states (dlam_dE > 0, e.g., T18 F1[1]=3.1154*) from Fisher matrix!
+    L20_all = [r for r in jacs if r["tag"] == "ss_L20"]
+    excluded_ghosts = [
+        {"nP2": r["nP2"], "irrep": r["irrep"], "level": r["level"], "E_lab": r["E_lab"], "dlam_dE": r.get("dlam_dE")}
+        for r in L20_all if r.get("dlam_dE", -1.0) > 0.0
+    ]
+    L20 = [r for r in L20_all if r.get("dlam_dE", -1.0) <= 0.0]
     f0 = [r for r in L20 if r["nP2"] == 0]
     f1 = [r for r in L20 if r["nP2"] == 1]
     f01 = [r for r in L20 if r["nP2"] in (0, 1)]
@@ -439,22 +523,32 @@ def main():
         fisher_by_vol_phys[f"MpiL_{mpil}_sig1"] = fisher_metrics(rows_v, 1.0, physical_L3=True)
 
     # Audit arXiv:2512.24508v2 Eq. (2.2)/(2.6)/(2.12)/(2.21) missing 1/L^3 factor vs arXiv:2303.10219v2 Eq. (2.7)
-    # Using exact free-limit weak-coupling shift -<K_B> / (48 M_N^3 L^6 Lambda_EFT^2) in G1u(0) and G1(1):
+    # Using exact first-order weak-coupling shift -<K_B> / (8 M_N^3 L^6 Lambda_EFT^2) in G1u(0) and G1(1):
+    #   - G1u(0) (3P0 pair (k,-k) coupled to J=0, spectator 0): <K_B> = 4 k0^2, <K_A> = 12 k0^2 (ratio 3.0)
+    #     => dE/dcB|_free = -4 k0^2 / (8 M_N^5 L^6 Lambda_EFT^2) = -3.427e-8 M_N
+    #   - G1(1) (momenta (0,0,p), opposite spins at rest, e.g. |0+,0-,p+>): <K_B> = 2 p^2
+    #     => dE/dcB|_free = -2 k0^2 / (8 M_N^5 L^6 Lambda_EFT^2) = -1.713e-8 M_N
+    # (Corrects prior revision which mistakenly used Tr_8(K_B)/48 = (4/3) k0^2 / 8 for G1(1).)
     L_ss = 20.0
     k0_ss = 2.0 * math.pi / L_ss
     lam_ss = 0.15
     g1u_row = next(r for r in L20 if r["nP2"] == 0 and r["irrep"] == "G1u" and r["level"] == 0)
     g1_row = next(r for r in L20 if r["nP2"] == 1 and r["irrep"] == "G1" and r["level"] == 0)
-    free_g1u_dEdcB_phys = -(24.0 * k0_ss**2 / lam_ss**2) / (48.0 * L_ss**6)
-    free_g1_dEdcB_phys = -(8.0 * k0_ss**2 / lam_ss**2) / (48.0 * L_ss**6)
+    free_g1u_dEdcB_phys = -(4.0 * k0_ss**2 / lam_ss**2) / (8.0 * L_ss**6)
+    free_g1u_dEdcA_phys = -(12.0 * k0_ss**2 / lam_ss**2) / (8.0 * L_ss**6)
+    free_g1_dEdcB_phys = -(2.0 * k0_ss**2 / lam_ss**2) / (8.0 * L_ss**6)
     eq22_L3_audit = {
         "MN_L": L_ss,
         "MN_L_cubed": L_ss**3,
+        "G1u0_matrix_elem_KB_over_k0sq": 4.0,
+        "G1u0_matrix_elem_KA_over_k0sq": 12.0,
         "G1u0_dE_dcB_eq22_MN": g1u_row["dEcm_dcB"],
         "G1u0_dE_dcB_phys_MN": g1u_row["dEcm_dcB"] / (L_ss**3),
         "G1u0_free_limit_phys_MN": free_g1u_dEdcB_phys,
+        "G1u0_free_limit_dE_dcA_phys_MN": free_g1u_dEdcA_phys,
         "G1u0_ratio_eq22_over_free_phys": g1u_row["dEcm_dcB"] / free_g1u_dEdcB_phys,
         "G1u0_ratio_restored_over_free_phys": (g1u_row["dEcm_dcB"] / (L_ss**3)) / free_g1u_dEdcB_phys,
+        "G1_1_matrix_elem_KB_over_k0sq": 2.0,
         "G1_1_dE_dcB_eq22_MN": g1_row["dEcm_dcB"],
         "G1_1_dE_dcB_phys_MN": g1_row["dEcm_dcB"] / (L_ss**3),
         "G1_1_free_limit_phys_MN": free_g1_dEdcB_phys,
@@ -535,12 +629,16 @@ def main():
     # 7. Check self-tests from C++17 RFT solver strictly (fail loudly if violated!)
     st = rft["self_tests"]
     assert st["F_poisson_alpha_diff"] < 1e-10, st["F_poisson_alpha_diff"]
+    assert st["F_subthr_poisson_alpha_diff"] < 1e-12, st["F_subthr_poisson_alpha_diff"]
     assert st["max_hermiticity_err"] < 1e-11, st["max_hermiticity_err"]
     assert st["max_little_group_inv_err"] < 1e-10, st["max_little_group_inv_err"]
     assert st["Kdf3_quad_6x12_vs_10x20_diff"] < 1e-11, st["Kdf3_quad_6x12_vs_10x20_diff"]
     for fc in st["frames_checked"]:
         assert fc["rank_KA"] == 2 and fc["rank_KB"] == 6, fc
     assert rft["benchmark_2512_24508"]["max_F1_F2_degeneracy_diff"] < 1e-10
+    # Level-by-level comparison against Tables 15-21 of arXiv:2512.24508v2
+    t15_21 = build_tables_15_21_comparison(rft["benchmark_2512_24508"])
+    assert t15_21["max_abs_diff_MN"] < 1e-4, f"Tables 15-21 max diff too large: {t15_21['max_abs_diff_MN']}"
     # Guard against spurious decoupled H(k)=0 zeros returning dE/dcA == 0 on active G1(1) states:
     assert "phys_nn_MpiL4" in pq and abs(pq["phys_nn_MpiL4"]["G1_dE_dcA_MeV"]) > 1e-8, pq.get("phys_nn_MpiL4")
     assert "basc_J250_with_physP" in pq and abs(pq["basc_J250_with_physP"]["G1_dE_dcA_MeV"]) > 1e-8
@@ -564,6 +662,8 @@ def main():
         },
         "bmr2023_convergence": bmr,
         "schaaf_sharpe_eq51_table4_cert": ss_cert,
+        "tables_15_21_comparison": t15_21,
+        "fisher_excluded_unphysical_levels": excluded_ghosts,
         "eq22_L3_normalization_audit": eq22_L3_audit,
         "continuum_a2_bound": continuum_a2_analysis(),
         "fisher_by_frames_eq22": fisher_by_frames,
@@ -571,17 +671,27 @@ def main():
         "fisher_by_volume_eq22": fisher_by_vol,
         "fisher_by_volume_phys": fisher_by_vol_phys,
         "cutoff_epsH_sensitivity": cutoff_shifts,
-        "pnm_eos_sensitivity": {
+        "pnm_illustrative_hf_sensitivity": {
+            "status": "illustrative_bare_Kdf3_sensitivity_only_not_physical_prediction",
+            "caveat": (
+                "Withdrawn as physical PNM EOS predictions: K_{df,3} is a cutoff-scheme-dependent "
+                "intermediate quantity (dE/dc_A shifts by 61.5%-69.2% under eps_H = 0 -> 1) that "
+                "connects to physical 3n scattering amplitudes and chiral EFT couplings only via "
+                "the relativistic integral equations (arXiv:2303.10219v2) or explicit EFT matching "
+                "with truncation/scheme uncertainty, neither of which is performed here. Numbers below "
+                "illustrate tree-level Hartree-Fock / Born sensitivity of bare (c_A^phys + c_B^phys) only."
+            ),
             "all_frames_L20_sig5MeV_phys": pnm_sig5_all,
             "all_frames_L20_sig1MeV_phys": pnm_sig1_all,
             "nP2_01_MpiL4_sig5MeV_phys": pnm_MpiL4_sig5,
-            "required_sigma_E_MeV_for_1MeV_at_n0": round(sig_E_for_1MeV_n0, 4),
-            "eq22_artifact_sigma_E_PNM_n0_MeV": round(pnm_eq22_artifact_n0, 6),
+            "illustrative_sigma_E_MeV_for_1MeV_bare_HF_at_n0": round(sig_E_for_1MeV_n0, 4),
+            "eq22_artifact_sigma_E_bare_HF_n0_MeV": round(pnm_eq22_artifact_n0, 6),
         },
         "twoN_uncertainty_budget": twoN_budget,
         "eq51_vs_phys_nn_diff": eq51_vs_nn,
         "rft_self_test_summary": {
             "F_poisson_alpha_diff": st["F_poisson_alpha_diff"],
+            "F_subthr_poisson_alpha_diff": st["F_subthr_poisson_alpha_diff"],
             "max_hermiticity_err": st["max_hermiticity_err"],
             "max_little_group_inv_err": st["max_little_group_inv_err"],
             "Kdf3_quad_diff": st["Kdf3_quad_6x12_vs_10x20_diff"],
@@ -602,9 +712,11 @@ def main():
             f"I_diff={float(I_diff):.2e} "
             f"eq51_a0={ss_cert['eq51_a0_fm']:.4f} "
             f"t4_mis={len(ss_cert['table4_mismatches'])} "
+            f"t15_21={t15_21['exact_4dec_rounded_matches']}/{t15_21['n_levels_compared']}(max={t15_21['max_abs_diff_MN']:.2e}) "
             f"L3_ratio={eq22_L3_audit['G1u0_ratio_eq22_over_free_phys']:.1f} "
+            f"g1_r={eq22_L3_audit['G1_1_ratio_restored_over_free_phys']:.4f} "
             f"cond_all={fisher_by_frames_phys['nP2_012345_sig5']['cond_number']:.2f} "
-            f"sig_PNM_n0_5MeV={pnm_sig5_all['1p0_n0']['sigma_E_PNM_MeV']:.2f}MeV "
+            f"hf_sens_n0={pnm_sig5_all['1p0_n0']['sigma_E_PNM_MeV']:.2f}MeV "
             f"f1f2={rft['benchmark_2512_24508']['max_F1_F2_degeneracy_diff']:.2e}"
         )
     else:

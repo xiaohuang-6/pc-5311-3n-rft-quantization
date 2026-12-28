@@ -895,10 +895,20 @@ static FScalBlock compute_F_scal(const IVec3& d, double gamma, double q2, double
     double pv1 = pv_int_n_l1(x, alpha);
     double L3 = L * L * L;
     FScalBlock res;
-    res.f00 = (igam * s1_0 - s2_0 - pv0) / (L3 * k0 * k0);
+    // Below threshold (x = q^2 / k0^2 < 0, kap = |q|/k0 > 0), pv_int_n_l0(x, alpha) includes
+    // the finite term +2*pi^2*kap*erfc(kap*sqrt(alpha)), and pv_int_n_l1 includes (2/3)*pi^2*x*kap*erfc(...).
+    // In the RFT formalism (arXiv:2512.24508v2 Eq. (2.21); Hansen & Sharpe 2014 Eq. (32)),
+    // the physical-sheet +|q|/(16*pi*sqrt(sigma_k)) (and +q^2*|q| for l=1) piece is split between
+    // K_{2,L}^{-1} (proportional to 1 - H) and F (proportional to H). Adding the alpha-independent
+    // finite term +2*pi^2*kap (l=0) and +(2/3)*pi^2*x*kap (l=1) preserves exact alpha independence
+    // and ensures K_{2,L}^{-1} + F -> M_2^{-1} as L -> infinity.
+    double f00_rft = (x < 0.0) ? (2.0 * PI * PI * std::sqrt(-x)) : 0.0;
+    res.f00 = (igam * s1_0 - s2_0 - pv0 + f00_rft) / (L3 * k0 * k0);
     for (int a = 0; a < 3; ++a)
-        for (int b = 0; b < 3; ++b)
-            res.f11[a][b] = 3.0 * (igam * s1_2[a][b] - s2_2[a][b] - (a == b ? pv1 : 0.0)) / L3;
+        for (int b = 0; b < 3; ++b) {
+            double f11_rft = (x < 0.0 && a == b) ? ((2.0 / 3.0) * PI * PI * x * std::sqrt(-x)) : 0.0;
+            res.f11[a][b] = 3.0 * (igam * s1_2[a][b] - s2_2[a][b] - (a == b ? pv1 : 0.0) + f11_rft) / L3;
+        }
     return res;
 }
 
@@ -1598,7 +1608,7 @@ static std::vector<std::vector<double>> find_kdf0_levels(
 
     auto near_free = [&](double Ec) {
         for (double fl : flevs)
-            if (std::abs(Ec - fl) < 1e-4) return true;
+            if (std::abs(Ec - fl) < 1.5e-5) return true;
         return false;
     };
     auto near_slhc = [&](double Ec) {
@@ -1607,49 +1617,71 @@ static std::vector<std::vector<double>> find_kdf0_levels(
         return false;
     };
 
+    int r0 = (target_ri >= 0) ? target_ri : 0;
+    int r1 = (target_ri >= 0) ? (target_ri + 1) : nr;
+    auto bisect_interval = [&](double lo_in, double hi_in,
+                               const std::vector<std::vector<double>>& ev_lo,
+                               const std::vector<std::vector<double>>& ev_hi) {
+        for (int ri = r0; ri < r1; ++ri) {
+            int d = bd.d_irrep[ri];
+            for (int k = 0; k < d; ++k) {
+                double a = ev_lo[ri][k], b = ev_hi[ri][k];
+                if ((a < 0.0 && b > 0.0) || (a > 0.0 && b < 0.0)) {
+                    double lo = lo_in, hi = hi_in, vlo = a;
+                    double vmid = a;
+                    for (int it = 0; it < 44; ++it) {
+                        double mid = 0.5 * (lo + hi);
+                        Mat Mp;
+                        eval_irrep_mat(mid, ri, Mp);
+                        std::vector<double> em;
+                        herm_eigen(Mp, d, em, nullptr);
+                        vmid = em[k];
+                        if ((vlo < 0.0 && vmid > 0.0) || (vlo > 0.0 && vmid < 0.0)) {
+                            hi = mid;
+                        } else {
+                            lo = mid;
+                            vlo = vmid;
+                        }
+                    }
+                    double er = 0.5 * (lo + hi);
+                    if (!near_free(er) && !near_slhc(er) && std::abs(vmid) < 1e-6) {
+                        if (roots[ri].empty() || std::abs(er - roots[ri].back()) > 2e-5)
+                            roots[ri].push_back(er);
+                    }
+                }
+            }
+        }
+    };
+
     double dE = (E_hi - E_lo) / nscan;
     double prevE = E_lo;
     auto prevEv = eval_eigs(prevE);
-    int r0 = (target_ri >= 0) ? target_ri : 0;
-    int r1 = (target_ri >= 0) ? (target_ri + 1) : nr;
     for (int s = 1; s <= nscan; ++s) {
         double curE = E_lo + s * dE;
         auto curEv = eval_eigs(curE);
-        bool has_pole = false;
+        std::vector<double> poles;
         for (double fl : flevs)
-            if (fl >= prevE - 1e-5 && fl <= curE + 1e-5) {
-                has_pole = true;
-                break;
-            }
-        if (!has_pole) {
-            for (int ri = r0; ri < r1; ++ri) {
-                int d = bd.d_irrep[ri];
-                for (int k = 0; k < d; ++k) {
-                    double a = prevEv[ri][k], b = curEv[ri][k];
-                    if ((a < 0.0 && b > 0.0) || (a > 0.0 && b < 0.0)) {
-                        double lo = prevE, hi = curE, vlo = a;
-                        double vmid = a;
-                        for (int it = 0; it < 40; ++it) {
-                            double mid = 0.5 * (lo + hi);
-                            Mat Mp;
-                            eval_irrep_mat(mid, ri, Mp);
-                            std::vector<double> em;
-                            herm_eigen(Mp, d, em, nullptr);
-                            vmid = em[k];
-                            if ((vlo < 0.0 && vmid > 0.0) || (vlo > 0.0 && vmid < 0.0)) {
-                                hi = mid;
-                            } else {
-                                lo = mid;
-                                vlo = vmid;
-                            }
-                        }
-                        double er = 0.5 * (lo + hi);
-                        if (!near_free(er) && !near_slhc(er) && std::abs(vmid) < 1e-6) {
-                            if (roots[ri].empty() || std::abs(er - roots[ri].back()) > 2e-5)
-                                roots[ri].push_back(er);
-                        }
-                    }
+            if (fl >= prevE - 1e-7 && fl <= curE + 1e-7) poles.push_back(fl);
+        if (poles.empty()) {
+            bisect_interval(prevE, curE, prevEv, curEv);
+        } else {
+            // Subdivide around each free-energy pole by +-1.6e-5 so genuine roots within ~5e-5
+            // of a free level (e.g., Table 18 F1/G 3.1426, 3.1445) are never dropped.
+            std::sort(poles.begin(), poles.end());
+            double seg_lo = prevE;
+            auto seg_lo_ev = prevEv;
+            for (double fl : poles) {
+                double pl = fl - 1.6e-5;
+                double pr = fl + 1.6e-5;
+                if (pl > seg_lo + 1e-7) {
+                    auto pl_ev = eval_eigs(pl);
+                    bisect_interval(seg_lo, pl, seg_lo_ev, pl_ev);
                 }
+                seg_lo = pr;
+                if (seg_lo < curE - 1e-7) seg_lo_ev = eval_eigs(seg_lo);
+            }
+            if (seg_lo < curE - 1e-7) {
+                bisect_interval(seg_lo, curE, seg_lo_ev, curEv);
             }
         }
         prevE = curE;
@@ -1851,14 +1883,19 @@ static void run_all_tests(std::ostream& os) {
     SystemParams ss_L20{"schaaf_sharpe_L20", 1.0, 0.15, 20.0, 0.15, 0.0,
                         TwoNModel::SCHAAF_SHARPE_FULL, 0.0, 0.0, 0.0, false, true};
 
-    // Check 1a: Poisson alpha independence for F^Q at rest and boosted pair
+    // Check 1a: Poisson alpha independence for F^Q (above threshold AND subthreshold q^2 < 0)
     FScalBlock fa1 = compute_F_scal({0, 0, 0}, 1.0, 0.05, 20.0, 1.0);
     FScalBlock fa2 = compute_F_scal({0, 0, 0}, 1.0, 0.05, 20.0, 0.5);
     FScalBlock fb1 = compute_F_scal({0, 0, 1}, 1.03, 0.04, 20.0, 1.0);
     FScalBlock fb2 = compute_F_scal({0, 0, 1}, 1.03, 0.04, 20.0, 0.5);
+    FScalBlock fc1 = compute_F_scal({0, 1, 1}, 1.05, -0.003, 20.0, 1.0);
+    FScalBlock fc2 = compute_F_scal({0, 1, 1}, 1.05, -0.003, 20.0, 0.5);
     double f_alpha_diff = std::max({std::abs(fa1.f00 - fa2.f00), std::abs(fb1.f00 - fb2.f00),
                                     std::abs(fa1.f11[0][0] - fa2.f11[0][0]),
                                     std::abs(fb1.f11[2][2] - fb2.f11[2][2])});
+    double f_subthr_alpha_diff = std::max({std::abs(fc1.f00 - fc2.f00),
+                                           std::abs(fc1.f11[0][0] - fc2.f11[0][0]),
+                                           std::abs(fc1.f11[1][2] - fc2.f11[1][2])});
 
     // Check 1b: Hermiticity and exact little-group invariance across frames n_P^2 = 0,1,2,3,4,5
     std::vector<IVec3> frames = {{0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {1, 1, 1}, {0, 0, 2}, {0, 1, 2}};
@@ -1984,6 +2021,7 @@ static void run_all_tests(std::ostream& os) {
     }
     os << "],\n";
     os << "    \"F_poisson_alpha_diff\": " << f_alpha_diff << ",\n";
+    os << "    \"F_subthr_poisson_alpha_diff\": " << f_subthr_alpha_diff << ",\n";
     os << "    \"max_hermiticity_err\": " << max_herm << ",\n";
     os << "    \"max_little_group_inv_err\": " << max_lginv << ",\n";
     os << "    \"Kdf3_quad_6x12_vs_10x20_diff\": " << kdf_quad_diff << "\n  },\n" << std::flush;
@@ -2030,11 +2068,35 @@ static void run_all_tests(std::ostream& os) {
         write_vec(os, r_lab, 8);
         os << ",\n";
     }
-    // Frame 3 (n_P^2 = 3, band 1, verify F1 == F2 degeneracy!)
+    // Frame 3 (n_P^2 = 3, band 1, verify F1 == F2 degeneracy & eigenvalue crossing slope dlam/dE!)
+    // Physical crossing has dlam/dE < 0; unphysical-residue ghost (3.1154*) has dlam/dE > 0!
     {
         BasisData bd = build_basis({1, 1, 1}, 3.120, ss_L20);
         double P2 = bd.P_vec.norm2();
-        auto r = find_kdf0_levels(bd, ss_L20, 3.050, 3.112, 120);
+        auto r = find_kdf0_levels(bd, ss_L20, 3.050, 3.114, 150);
+        auto crossing_slope = [&](int ri, double ec) -> double {
+            int d = bd.d_irrep[ri];
+            double h = 5e-6;
+            Mat Mp, Fp, Mm, Fm, M0, F0;
+            eval_irrep_MF(ec, bd, ri, ss_L20, M0, F0);
+            eval_irrep_MF(ec + h, bd, ri, ss_L20, Mp, Fp);
+            eval_irrep_MF(ec - h, bd, ri, ss_L20, Mm, Fm);
+            std::vector<double> e0;
+            Mat v0;
+            herm_eigen(M0, d, e0, &v0);
+            int best = 0;
+            for (int k = 1; k < d; ++k)
+                if (std::abs(e0[k]) < std::abs(e0[best])) best = k;
+            cd s = 0.0;
+            for (int i = 0; i < d; ++i)
+                for (int j = 0; j < d; ++j)
+                    s += std::conj(cat(v0, d, i, best)) *
+                         ((cat(Mp, d, i, j) - cat(Mm, d, i, j)) / (2.0 * h)) *
+                         cat(v0, d, j, best);
+            return s.real();
+        };
+        std::vector<double> f1_dlam;
+        for (double ec : r[0]) f1_dlam.push_back(crossing_slope(0, ec));
         os << "    \"nP2_3_L20\": {";
         for (size_t ri = 0; ri < bd.irreps.size(); ++ri) {
             std::vector<double> rl;
@@ -2042,6 +2104,8 @@ static void run_all_tests(std::ostream& os) {
             os << (ri ? "," : "") << "\"" << bd.irreps[ri].name << "\":";
             write_vec(os, rl, 8);
         }
+        os << ",\"F1_dlam_dE\":";
+        write_vec(os, f1_dlam, 6);
         if (r[0].size() == r[1].size()) {
             for (size_t k = 0; k < r[0].size(); ++k)
                 max_f1f2_deg = std::max(max_f1f2_deg, std::abs(r[0][k] - r[1][k]));
@@ -2075,6 +2139,22 @@ static void run_all_tests(std::ostream& os) {
             for (size_t k = 0; k < r[0].size(); ++k)
                 max_f1f2_deg = std::max(max_f1f2_deg, std::abs(r[0][k] - r[1][k]));
         }
+        os << "},\n";
+    }
+    // Record Table 18 nP2=3 eps_H=1 check on F1/G sensitive levels (per arXiv:2512.24508v2 Sec. 5.2!)
+    {
+        SystemParams ss_L20_e1 = ss_L20;
+        ss_L20_e1.eps_H = 1.0;
+        BasisData bd = build_basis({1, 1, 1}, 3.120, ss_L20_e1);
+        double P2 = bd.P_vec.norm2();
+        auto r = find_kdf0_levels(bd, ss_L20_e1, 3.060, 3.095, 100);
+        std::vector<double> f1_lab, g_lab;
+        for (double ec : r[0]) f1_lab.push_back(std::sqrt(ec * ec + P2));
+        for (double ec : r[2]) g_lab.push_back(std::sqrt(ec * ec + P2));
+        os << "    \"nP2_3_L20_epsH1_check\": {\"F1\":";
+        write_vec(os, f1_lab, 8);
+        os << ",\"G\":";
+        write_vec(os, g_lab, 8);
         os << "},\n";
     }
     // Table 21 check: n_P^2 = 1 at M_N L = 80/3 (free 3.0274 lab -> pub G1: 3.0229 lab!)
@@ -2132,7 +2212,27 @@ static void run_all_tests(std::ostream& os) {
                << ",\"E_cm\":" << ri0.E_cm << ",\"E_lab\":" << ri0.E_lab
                << ",\"dEcm_dcA\":" << ri0.dEcm_dcA << ",\"dEcm_dcB\":" << ri0.dEcm_dcB
                << ",\"dElab_dcA\":" << ri0.dElab_dcA << ",\"dElab_dcB\":" << ri0.dElab_dcB
-               << ",\"res\":" << ri0.residual;
+               << ",\"res\":" << ri0.residual
+               << ",\"dlam_dE\":" << [&]() {
+                    int dj = bd.d_irrep[ri];
+                    double hh = 1e-6;
+                    Mat M0, F0, Mp, Fp, Mm, Fm;
+                    eval_irrep_MF(ri0.E_cm, bd, ri, sp, M0, F0);
+                    eval_irrep_MF(ri0.E_cm + hh, bd, ri, sp, Mp, Fp);
+                    eval_irrep_MF(ri0.E_cm - hh, bd, ri, sp, Mm, Fm);
+                    std::vector<double> ev0; Mat vv0;
+                    herm_eigen(M0, dj, ev0, &vv0);
+                    int bst = 0;
+                    for (int kk = 1; kk < dj; ++kk)
+                        if (std::abs(ev0[kk]) < std::abs(ev0[bst])) bst = kk;
+                    cd ac = 0.0;
+                    for (int ii = 0; ii < dj; ++ii)
+                        for (int jj = 0; jj < dj; ++jj)
+                            ac += std::conj(cat(vv0, dj, ii, bst)) *
+                                  ((cat(Mp, dj, ii, jj) - cat(Mm, dj, ii, jj)) / (2.0 * hh)) *
+                                  cat(vv0, dj, jj, bst);
+                    return ac.real();
+                  }();
             if (fd_err >= 0.0) os << ",\"hf_vs_fd_err\":" << fd_err;
             os << "}";
             first_jac = false;
@@ -2144,8 +2244,8 @@ static void run_all_tests(std::ostream& os) {
     emit_jac("ss_L20", {0, 0, 0}, 5, ss_L20, 3.075, 3.115, 80, 3);  // Hu  (3 levels)
     emit_jac("ss_L20", {0, 0, 1}, 0, ss_L20, 3.015, 3.045, 80, 1);  // G1(1) lowest!
     emit_jac("ss_L20", {0, 1, 1}, 0, ss_L20, 3.035, 3.075, 80, 4);  // G(2)
-    emit_jac("ss_L20", {1, 1, 1}, 0, ss_L20, 3.050, 3.110, 90, 4);  // F1(3)
-    emit_jac("ss_L20", {1, 1, 1}, 2, ss_L20, 3.055, 3.110, 90, 4);  // G(3)
+    emit_jac("ss_L20", {1, 1, 1}, 0, ss_L20, 3.050, 3.112, 120, 4);  // F1(3) (incl. ghost 3.1154* filtered in arb_certify by dlam_dE>0)
+    emit_jac("ss_L20", {1, 1, 1}, 2, ss_L20, 3.055, 3.114, 120, 4);  // G(3)
     emit_jac("ss_L20", {0, 0, 2}, 0, ss_L20, 3.015, 3.045, 80, 1);  // G1(4)
     emit_jac("ss_L20", {0, 1, 2}, 0, ss_L20, 3.030, 3.076, 90, 4);  // F1(5)
 

@@ -62,31 +62,31 @@
     },
     {
       "id": "SYM-09",
-      "title": "Hermiticity K(p,k)^dagger=K(k,p), PT invariance [Theta, K_A]=[Theta, K_B]=0, and single-triplet rank (2, 4)",
+      "title": "Hermiticity K(p,k)^dagger=K(k,p), PT invariance, non-collinear single-triplet rank (2,4), collinear rank (2,2)",
       "residual": "0",
       "is_zero": true,
-      "details": "Any single 3-momentum triplet has relative differences (p_i-p_j) spanning a 2D plane => rank(K_A)=2, rank(K_B)=4 (CM: 2, 4); full multi-triplet basis spans R^3 => rank(K_A)=2, rank(K_B)=6 (arXiv:2512.24508v2 Sec. 4.4)"
+      "details": "Non-collinear single 3-momentum triplet spans a 2D plane => rank(K_A)=2, rank(K_B)=4 (CM: 2, 4); collinear (0,p,-p) and (0,0,p) span 1D => rank=(2,2) and (2,2); multi-triplet basis spans R^3 => rank(K_A)=2, rank(K_B)=6 (arXiv:2512.24508v2 Sec. 4.4)"
     },
     {
       "id": "SYM-10",
-      "title": "Exact PNM forward spin trace: Tr(K_B) = 4*sum_{i<j}|k_i-k_j|^2 and Tr(K'_A) == 0 identically",
+      "title": "Exact forward spin trace for local operator: Tr(K_B) = 4*sum_{i<j}|k_i-k_j|^2 and Tr(K'_A) == 0",
       "residual": "0",
       "is_zero": true,
-      "details": "Tr_8(K_B) = (4) * (|k1-k2|^2+|k2-k3|^2+|k3-k1|^2); Tr_8(K'_A) = 0 identically => unpolarized PNM HF depends strictly on c_A + c_B!"
+      "details": "Tr_8(K_B) = (4) * (|k1-k2|^2+|k2-k3|^2+|k3-k1|^2); Tr_8(K'_A) = 0 identically => tree-level unpolarized Hartree-Fock matrix element depends strictly on c_A + c_B (illustrative only for K_df,3 without integral-equation/EFT matching)"
     },
     {
       "id": "SYM-11",
-      "title": "Exact Fermi-sphere expectation <|k1-k2|^2+|k2-k3|^2+|k3-k1|^2> = (18/5) k_F^2 and single-state check",
+      "title": "Exact Fermi-sphere expectation <|k1-k2|^2+|k2-k3|^2+|k3-k1|^2> = (18/5) k_F^2 and G1(1) <K_B> = 2 p^2",
       "residual": "0",
       "is_zero": true,
-      "details": "<ka+,ka-,kb+|K_B|ka+,ka-,kb+>=4 for |ka-kb|^2=2 (exact ratio 2); <sum_pairs>=(18/5)k_F^2"
+      "details": "<ka+,ka-,kb+|K_B|ka+,ka-,kb+>=4 for |ka-kb|^2=2; <0+,0-,p+|K_B|0+,0-,p+>=2 for p^2=1; <sum_pairs>=(18/5)k_F^2"
     },
     {
       "id": "SYM-12",
-      "title": "Exact PNM energy-per-neutron rational coefficient -(3/80) * rho^2 k_F^2 = -(1/240 pi^4) k_F^8",
+      "title": "Tree-level Hartree-Fock Fermi-sphere coefficient -(3/80)*rho^2*k_F^2 = -(1/240 pi^4)*k_F^8",
       "residual": "0",
       "is_zero": true,
-      "details": "In units of (c_A+c_B)/(M_N^5 Lambda_EFT^2) using K_B = A_bar[p.k] = 2*sum_9_terms matching C++17 RFT solver"
+      "details": "In units of (c_A+c_B)/(M_N^5 Lambda_EFT^2) for a local contact operator matching K_B = 2*sum_9_terms; illustrative sensitivity only for K_df,3 (cutoff-scheme-dependent, requires integral equations or EFT matching for physical PNM)"
     },
     {
       "id": "SYM-13",
